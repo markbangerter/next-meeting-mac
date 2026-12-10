@@ -1,6 +1,6 @@
 # Next Meeting for Mac
 
-Calendar in the menu bar. A click takes you to ChatGPT; right-click for settings.
+Calendar in the menu bar. Click for controls; Command-click to open ChatGPT directly.
 
 ## Requirements
 
@@ -14,8 +14,8 @@ Run `./scripts/build.sh`, then open `dist/Next Meeting.app`. The script tests th
 
 ## How it behaves
 
-- Shows the earliest future timed, non-declined, non-canceled event from selected calendars over the next two weeks. Updates after Calendar changes, wake, and at least every 30 seconds while awake. Right-click → Calendars to choose work, personal, or other calendars. Right-click → Hide meeting title for screen sharing.
-- A left-click opens ChatGPT, where you select **Meetings** in the sidebar. There is no documented external URL for opening that sidebar directly. If you already have a working ChatGPT meeting page link, save it under **Set ChatGPT link** for one-click opening of that page. That manually saved link is fixed; it is not automatically matched to the next appointment. Clicking never joins the call or starts recording.
+- Shows the earliest future timed, non-declined, non-canceled event from selected calendars over the next two weeks. Updates after Calendar changes, wake, and at least every 30 seconds while awake. Click or right-click → Choose Calendars to check several calendars, use Select All or Deselect All, and apply the changes together. Choose Hide meeting title for screen sharing.
+- Choose **Open ChatGPT** from the menu, or Command-click the widget, then select **Meetings** in the sidebar. There is no documented external URL for opening that sidebar directly. If you already have a working ChatGPT meeting page link, save it under **Set ChatGPT link** for one-click opening of that page. That manually saved link is fixed; it is not automatically matched to the next appointment. Clicking never joins the call or starts recording.
 - No backend, API key, accessibility privileges, or telemetry. Event titles are read on-device and not passed to ChatGPT. Only settings are stored in local preferences.
 
 ## Share

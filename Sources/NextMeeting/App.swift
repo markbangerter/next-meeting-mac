@@ -40,7 +40,7 @@ import MeetingCore
         guard hasCalendarAccess else {
             current = nil
             button.title = " Calendar access"
-            button.toolTip = "Right-click for Calendar access and settings."
+            button.toolTip = "Click for Calendar access and settings."
             return
         }
         let all = store.calendars(for: .event)
@@ -80,18 +80,24 @@ import MeetingCore
         }
     }
     @objc private func clicked(_ sender: NSStatusBarButton) {
-        if NSApp.currentEvent?.type == .rightMouseUp || NSApp.currentEvent?.modifierFlags.contains(.control) == true {
-            let menu = settingsMenu()
-            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.minY - 4), in: sender)
-        } else if !hasCalendarAccess {
-            if EKEventStore.authorizationStatus(for: .event) == .denied {
-                let alert = NSAlert()
-                alert.messageText = "Allow Calendar access"
-                alert.informativeText = "Open System Settings → Privacy & Security → Calendars and enable Next Meeting."
-                NSApp.activate(ignoringOtherApps: true)
-                alert.runModal()
-            } else { requestCalendarAccess() }
-        } else { openMeetings() }
+        let event = NSApp.currentEvent
+        if event?.type == .leftMouseUp && event?.modifierFlags.contains(.command) == true {
+            openMeetings()
+            return
+        }
+        let menu = settingsMenu()
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.minY - 4), in: sender)
+    }
+    @objc private func configureCalendarAccess() {
+        if EKEventStore.authorizationStatus(for: .event) == .denied {
+            let alert = NSAlert()
+            alert.messageText = "Allow Calendar access"
+            alert.informativeText = "Open System Settings → Privacy & Security → Calendars and enable Next Meeting."
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+        } else {
+            requestCalendarAccess()
+        }
     }
     private func settingsMenu() -> NSMenu {
         let menu = NSMenu()
@@ -102,16 +108,9 @@ import MeetingCore
         _ = add("Open ChatGPT", #selector(openMeetings))
         _ = add("Set ChatGPT link…", #selector(setDestination))
         if hasCalendarAccess {
-            let picker = NSMenuItem(title: "Calendars", action: nil, keyEquivalent: "")
-            let options = NSMenu()
-            for calendar in store.calendars(for: .event).sorted(by: { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }) {
-                let item = NSMenuItem(title: "\(calendar.title) (\(calendar.source.title))", action: #selector(toggleCalendar(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = calendar.calendarIdentifier
-                item.state = (calendarIDs?.contains(calendar.calendarIdentifier) ?? true) ? .on : .off
-                options.addItem(item)
-            }
-            picker.submenu = options; menu.addItem(picker)
+            _ = add("Choose Calendars…", #selector(chooseCalendars))
+        } else {
+            _ = add("Calendar Access…", #selector(configureCalendarAccess))
         }
         let privacy = add("Hide meeting title", #selector(toggleTitle))
         privacy.state = UserDefaults.standard.bool(forKey: "HideTitle") ? .on : .off
@@ -124,12 +123,27 @@ import MeetingCore
         preferences.set(!preferences.bool(forKey: "HideTitle"), forKey: "HideTitle")
         refresh()
     }
-    @objc private func toggleCalendar(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String else { return }
-        var ids = Set(calendarIDs ?? store.calendars(for: .event).map(\.calendarIdentifier))
-        if ids.contains(id) { ids.remove(id) } else { ids.insert(id) }
-        UserDefaults.standard.set(ids.sorted(), forKey: "CalendarIDs")
-        refresh()
+    @objc private func chooseCalendars() {
+        let calendars = store.calendars(for: .event).sorted {
+            ($0.source.title, $0.title, $0.calendarIdentifier) <
+                ($1.source.title, $1.title, $1.calendarIdentifier)
+        }
+        guard !calendars.isEmpty else {
+            let alert = NSAlert()
+            alert.messageText = "No calendars found"
+            alert.informativeText = "Enable Calendars for an account in System Settings → Internet Accounts."
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+            return
+        }
+        let entries = calendars.map { ($0.calendarIdentifier, "\($0.title) (\($0.source.title))") }
+        let enabled = Set(calendarIDs ?? entries.map { $0.0 })
+        let picker = CalendarChecklist(entries: entries, enabled: enabled)
+        NSApp.activate(ignoringOtherApps: true)
+        if let selected = picker.choose() {
+            UserDefaults.standard.set(selected.sorted(), forKey: "CalendarIDs")
+            refresh()
+        }
     }
     @objc private func setDestination() {
         let alert = NSAlert()
@@ -175,6 +189,10 @@ import MeetingCore
 @main struct NextMeetingApp {
     @MainActor static func main() {
         let app = NSApplication.shared
+        if CommandLine.arguments.contains("--check-calendar-picker") {
+            CalendarChecklist.runSmokeTest()
+            return
+        }
         let delegate = Widget()
         app.delegate = delegate
         app.setActivationPolicy(.accessory)
