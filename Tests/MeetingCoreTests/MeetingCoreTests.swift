@@ -19,11 +19,4 @@ final class MeetingCoreTests: XCTestCase {
         XCTAssertEqual(countdown(to: now.addingTimeInterval(3650), from: now), "in 1h 1m")
         XCTAssertEqual(countdown(to: now.addingTimeInterval(-59), from: now), "Now")
     }
-    func testDestinationRestrictions() {
-        XCTAssertNotNil(chatGPTDestination(" https://chatgpt.com/c/example "))
-        for unsafe in ["https://chatgpt.com.evil.test", "http://chatgpt.com",
-            "https://someone@chatgpt.com/", "https://chatgpt.com:8443/", "file:///etc/passwd", ""] {
-            XCTAssertNil(chatGPTDestination(unsafe), unsafe)
-        }
-    }
 }

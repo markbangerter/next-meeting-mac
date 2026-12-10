@@ -80,11 +80,6 @@ import MeetingCore
         }
     }
     @objc private func clicked(_ sender: NSStatusBarButton) {
-        let event = NSApp.currentEvent
-        if event?.type == .leftMouseUp && event?.modifierFlags.contains(.command) == true {
-            openMeetings()
-            return
-        }
         let menu = settingsMenu()
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.minY - 4), in: sender)
     }
@@ -105,8 +100,6 @@ import MeetingCore
             let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
             item.target = self; menu.addItem(item); return item
         }
-        _ = add("Open ChatGPT", #selector(openMeetings))
-        _ = add("Set ChatGPT link…", #selector(setDestination))
         if hasCalendarAccess {
             _ = add("Choose Calendars…", #selector(chooseCalendars))
         } else {
@@ -144,45 +137,6 @@ import MeetingCore
             UserDefaults.standard.set(selected.sorted(), forKey: "CalendarIDs")
             refresh()
         }
-    }
-    @objc private func setDestination() {
-        let alert = NSAlert()
-        alert.messageText = "ChatGPT link"
-        alert.informativeText = "Paste a chatgpt.com link you can open, or leave blank to launch ChatGPT and select Meetings in the sidebar."
-        let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
-        input.stringValue = UserDefaults.standard.string(forKey: "Destination") ?? ""
-        alert.accessoryView = input
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
-        NSApp.activate(ignoringOtherApps: true)
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        let raw = input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard raw.isEmpty || chatGPTDestination(raw) != nil else {
-            let warning = NSAlert()
-            warning.messageText = "Use an HTTPS link on chatgpt.com"
-            warning.runModal()
-            return
-        }
-        UserDefaults.standard.set(raw, forKey: "Destination")
-    }
-    @objc private func openMeetings() {
-        let workspace = NSWorkspace.shared
-        if let destination = chatGPTDestination(UserDefaults.standard.string(forKey: "Destination") ?? "") {
-            workspace.open(destination)
-            return
-        }
-        for id in ["com.openai.chat", "com.openai.codex"] {
-            if let app = workspace.urlForApplication(withBundleIdentifier: id),
-               Bundle(url: app)?.object(forInfoDictionaryKey: "CFBundleName") as? String == "ChatGPT"
-                || (id == "com.openai.chat") {
-                workspace.openApplication(at: app, configuration: .init(), completionHandler: nil)
-                return
-            }
-        }
-        let installed = URL(fileURLWithPath: "/Applications/ChatGPT.app", isDirectory: true)
-        if Bundle(url: installed) != nil {
-            workspace.openApplication(at: installed, configuration: .init(), completionHandler: nil)
-        } else if let url = URL(string: "https://chatgpt.com/") { workspace.open(url) }
     }
     @objc private func quit() { NSApp.terminate(nil) }
 }

@@ -23,10 +23,3 @@ public func countdown(to start: Date, from now: Date) -> String {
     if mins < 1440 { return "in \(mins / 60)h \(mins % 60)m" }
     return "in \(mins / 1440)d"
 }
-public func chatGPTDestination(_ raw: String) -> URL? {
-    let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard let c = URLComponents(string: text), c.user == nil, c.password == nil,
-          c.port == nil, let scheme = c.scheme?.lowercased() else { return nil }
-    if scheme == "https", c.host?.lowercased() == "chatgpt.com" { return c.url }
-    return nil
-}
